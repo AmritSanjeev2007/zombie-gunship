@@ -5,7 +5,7 @@ use glow::HasContext;
 
 use crate::components::{MeshRenderer, Primitive, Transform};
 use crate::engine::{FrameContext, System};
-use crate::render::{GpuMesh, ShaderProgram, fog, mesh};
+use crate::render::{GpuMesh, ShaderProgram, fog, mesh, obj};
 
 const VERTEX_PATH: &'static str = "./shaders/mesh.vert";
 const FRAGMENT_PATH: &'static str = "./shaders/mesh.frag";
@@ -13,7 +13,7 @@ const FRAGMENT_PATH: &'static str = "./shaders/mesh.frag";
 /// Draws every entity that has a [`MeshRenderer`] and a [`Transform`].
 pub struct MeshRendererSystem {
     shader: Option<ShaderProgram>,
-    meshes: HashMap<Primitive, GpuMesh>,
+    meshes: HashMap<Primitive, Vec<MeshPart>>,
     /// Direction towards the sun.
     pub sun_direction: Vec3,
 }
@@ -29,11 +29,27 @@ impl Default for MeshRendererSystem {
 }
 
 impl MeshRendererSystem {
-    fn mesh(&mut self, gl: &glow::Context, primitive: Primitive) -> Option<&GpuMesh> {
+    /// The GPU parts for a primitive, built on first use. A part's colour is
+    /// its material colour (models), or `None` for the renderer's own.
+    fn mesh(&mut self, gl: &glow::Context, primitive: Primitive) -> Option<&[MeshPart]> {
         if let std::collections::hash_map::Entry::Vacant(e) = self.meshes.entry(primitive) {
-            let built = match primitive {
-                Primitive::Cube => GpuMesh::new(gl, &mesh::cube_vertices(), glow::TRIANGLES),
-                Primitive::Grid => GpuMesh::new(gl, &mesh::grid_vertices(40), glow::LINES),
+            let built: anyhow::Result<Vec<MeshPart>> = match primitive {
+                Primitive::Cube => GpuMesh::new(gl, &mesh::cube_vertices(), glow::TRIANGLES)
+                    .map(|m| vec![(m, None)]),
+                Primitive::Grid => {
+                    GpuMesh::new(gl, &mesh::grid_vertices(40), glow::LINES).map(|m| vec![(m, None)])
+                }
+                Primitive::Model(path) => obj::load(std::path::Path::new(path)).and_then(|parts| {
+                    parts
+                        .iter()
+                        .map(|p| {
+                            Ok((
+                                GpuMesh::new(gl, &p.vertices, glow::TRIANGLES)?,
+                                Some(p.color),
+                            ))
+                        })
+                        .collect()
+                }),
             };
             match built {
                 Ok(m) => {
@@ -41,13 +57,17 @@ impl MeshRendererSystem {
                 }
                 Err(err) => {
                     eprintln!("mesh renderer: {err:#}");
-                    return None;
+                    // Remember the failure so we don't retry every frame.
+                    e.insert(Vec::new());
                 }
             }
         }
-        self.meshes.get(&primitive)
+        self.meshes.get(&primitive).map(Vec::as_slice)
     }
 }
+
+/// One drawable piece of a primitive and its colour, if fixed.
+type MeshPart = (GpuMesh, Option<Vec3>);
 
 impl System for MeshRendererSystem {
     fn name(&self) -> &'static str {
@@ -106,10 +126,13 @@ impl System for MeshRendererSystem {
             shader.set_mat4(gl, "u_view_proj", &view_proj);
             shader.set_vec3(gl, "u_sun_dir", sun);
             shader.set_mat4(gl, "u_model", &transform.matrix());
-            shader.set_vec3(gl, "u_color", renderer.color);
             shader.set_f32(gl, "u_lit", if renderer.lit { 1.0 } else { 0.0 });
             fog::set_uniforms(gl, shader, &ctx.resources.fog, ctx.resources.map.as_ref());
-            self.meshes[&renderer.primitive].draw(gl);
+            for (mesh, color) in &self.meshes[&renderer.primitive] {
+                let color = color.map_or(renderer.color, |c| c * renderer.color);
+                shader.set_vec3(gl, "u_color", color);
+                mesh.draw(gl);
+            }
         }
 
         unsafe { gl.disable(glow::CULL_FACE) };
@@ -119,7 +142,7 @@ impl System for MeshRendererSystem {
         if let Some(shader) = self.shader.take() {
             shader.destroy(gl);
         }
-        for (_, mesh) in self.meshes.drain() {
+        for (mesh, _) in self.meshes.drain().flat_map(|(_, parts)| parts) {
             mesh.destroy(gl);
         }
     }

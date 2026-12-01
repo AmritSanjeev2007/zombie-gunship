@@ -1,0 +1,26 @@
+# Flat colours for the boss meshes.
+
+newmtl skin
+Kd 0.360 0.520 0.260
+
+newmtl skin_dark
+Kd 0.270 0.400 0.200
+
+newmtl armor
+Kd 0.340 0.340 0.370
+
+newmtl metal
+Kd 0.220 0.230 0.250
+
+newmtl brass
+Kd 0.720 0.560 0.250
+
+newmtl cloth
+Kd 0.360 0.250 0.170
+
+newmtl bone
+Kd 0.820 0.780 0.660
+
+newmtl eyes
+Kd 1.000 0.250 0.100
+Ke 1.000 0.250 0.100

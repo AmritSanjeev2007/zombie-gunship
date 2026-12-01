@@ -9,8 +9,9 @@ use crate::components::{
 };
 use crate::engine::Engine;
 use crate::systems::{
-    CameraSystem, ClearSystem, DebugUiSystem, MapSystem, MeshRendererSystem, OrbitCameraSystem,
-    SkyboxRendererSystem, TerrainRendererSystem,
+    BossSystem, CameraSystem, ClearSystem, DebugUiSystem, HordeRendererSystem, HordeSystem,
+    MapSystem, MeshRendererSystem, OrbitCameraSystem, SkyboxRendererSystem,
+    TerrainRendererSystem, WaveManagerSystem,
 };
 
 pub fn build(engine: &mut Engine) {
@@ -22,6 +23,9 @@ fn register_systems(engine: &mut Engine) {
     engine
         // Simulation
         .add_system(MapSystem::default())
+        .add_system(HordeSystem::default())
+        .add_system(WaveManagerSystem::default())
+        .add_system(BossSystem)
         .add_system(OrbitCameraSystem)
         .add_system(CameraSystem)
         // Rendering (order matters: clear → sky → geometry)
@@ -30,6 +34,7 @@ fn register_systems(engine: &mut Engine) {
         })
         .add_system(SkyboxRendererSystem::default())
         .add_system(TerrainRendererSystem::default())
+        .add_system(HordeRendererSystem::default())
         .add_system(MeshRendererSystem::default())
         // UI
         .add_system(DebugUiSystem::default());

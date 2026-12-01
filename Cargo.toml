@@ -30,3 +30,6 @@ resvg = { version = "0.50", default-features = false }
 anyhow = "1"
 rand = "0.9"
 rand_chacha = "0.9"
+
+# Data parallelism for the horde simulation
+rayon = "1"

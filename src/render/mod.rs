@@ -2,6 +2,7 @@
 
 pub mod fog;
 pub mod mesh;
+pub mod obj;
 mod shader;
 pub mod texture;
 

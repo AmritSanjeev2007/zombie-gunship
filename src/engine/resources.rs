@@ -2,6 +2,7 @@ use glam::{Mat4, Vec3};
 
 use super::{Input, Time};
 use crate::map::Map;
+use crate::zombies::HordeSim;
 
 /// Size of the drawable area in physical pixels.
 #[derive(Clone, Copy, Debug)]
@@ -22,7 +23,6 @@ impl Viewport {
 pub struct CameraMatrices {
     pub view: Mat4,
     pub projection: Mat4,
-    #[allow(dead_code)] // for upcoming lighting/audio systems
     pub position: Vec3,
 }
 
@@ -83,6 +83,9 @@ pub struct Resources {
     pub map: Option<Map>,
     /// Bumped whenever `map` is replaced, so renderers know to rebuild.
     pub map_revision: u64,
+    /// The zombie horde for the current map. `None` until the horde system
+    /// builds one.
+    pub horde: Option<HordeSim>,
     pub fog: Fog,
 }
 
@@ -95,6 +98,7 @@ impl Resources {
             camera: None,
             map: None,
             map_revision: 0,
+            horde: None,
             fog: Fog::default(),
         }
     }

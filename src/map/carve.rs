@@ -189,11 +189,15 @@ fn carve_polyline(
     }
 }
 
+/// Half the valley's width at a point `remaining` units from the objective.
+/// Zombie AI uses it to spread the horde across the valley floor.
+pub fn valley_half_width(cfg: &ValleyConfig, remaining: f32) -> f32 {
+    let t = smoothstep(0.0, cfg.widen_distance, remaining);
+    0.5 * (cfg.width_at_objective + (cfg.width_at_spawn - cfg.width_at_objective) * t)
+}
+
 fn valleys(field: &mut CarveField, grid: &Heightfield, trees: &[PathTree], cfg: &ValleyConfig) {
-    let half_width = |remaining: f32| {
-        let t = smoothstep(0.0, cfg.widen_distance, remaining);
-        0.5 * (cfg.width_at_objective + (cfg.width_at_spawn - cfg.width_at_objective) * t)
-    };
+    let half_width = |remaining: f32| valley_half_width(cfg, remaining);
     let max_half = 0.5 * cfg.width_at_spawn.max(cfg.width_at_objective);
     for route in trees.iter().flat_map(|t| t.routes.iter()) {
         let rem = &route.remaining;

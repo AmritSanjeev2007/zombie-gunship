@@ -1,5 +1,5 @@
 use anyhow::{Context as _, Result, anyhow};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec2, Vec3};
 use glow::HasContext;
 
 /// A linked vertex + fragment shader program.
@@ -39,6 +39,13 @@ impl ShaderProgram {
         unsafe {
             let loc = gl.get_uniform_location(self.program, name);
             gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &value.to_cols_array());
+        }
+    }
+
+    pub fn set_vec2(&self, gl: &glow::Context, name: &str, value: Vec2) {
+        unsafe {
+            let loc = gl.get_uniform_location(self.program, name);
+            gl.uniform_2_f32(loc.as_ref(), value.x, value.y);
         }
     }
 

@@ -16,7 +16,7 @@ use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 pub use apron::{Apron, ApronConfig};
-pub use carve::{CraterConfig, RingConfig, ValleyConfig};
+pub use carve::{CraterConfig, RingConfig, ValleyConfig, valley_half_width};
 pub use pathing::{PathConfig, PathTree, Route};
 pub use points::{Objective, PlacementConfig, SpawnPoint};
 pub use terrain::{Heightfield, NoiseConfig};

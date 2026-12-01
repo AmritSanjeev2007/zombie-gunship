@@ -1,6 +1,6 @@
 use glam::Vec3;
 
-/// Built-in shapes. Real models can be added as another variant later.
+/// Built-in shapes, or a model loaded from an OBJ file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Primitive {
     /// Unit cube centred on the origin.
@@ -8,6 +8,9 @@ pub enum Primitive {
     /// Flat square of grid lines on the XZ plane, 1 unit across.
     #[allow(dead_code)] // unused since the terrain replaced the placeholder grid
     Grid,
+    /// An OBJ file (path relative to the working directory). Each material
+    /// is drawn in its own colour, multiplied by the renderer's colour.
+    Model(&'static str),
 }
 
 /// Draws a primitive at the entity's transform.
